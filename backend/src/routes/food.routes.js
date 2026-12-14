@@ -1,13 +1,17 @@
 const express = require('express');
-const foodModel = require('../models/foodpartner.model');
 const authMiddleware = require('../middlewares/auth.middleware');
 const router = express.Router();
 const  foodController = require('../controllers/food.controller');
-
+const multer = require('multer');
 // this should be protected  ,
 // therefore create a middleware to check if
 // the user is authenticated
 
-router.post('/', authMiddleware.authFoodPartnerMiddleware, foodController.createFood);
+const upload = multer({storage: multer.memoryStorage()}); 
+
+    router.post('/',
+        authMiddleware.authFoodPartnerMiddleware,
+        upload.single('video'),
+        foodController.createFood);
 
 module.exports = router;
