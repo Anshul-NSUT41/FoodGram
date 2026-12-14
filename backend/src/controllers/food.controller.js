@@ -1,13 +1,15 @@
 const foodModel = require('../models/food.model');
 const storageService = require('../services/storage.service');
 const { v4: uuid } = require('uuid');
+const path = require('path');
 
 async function createFood(req, res) {
-    console.log(req.foodPartner);
-    console.log(req.body); 
-    console.log(req.file);
+    if (!req.file) {
+        return res.status(400).json({ message: 'A video file is required' });
+    }
 
-    const fileUploadResult = await (storageService.uploadFile(req.file, uuid())); 
+    const extension = path.extname(req.file.originalname);
+    const fileUploadResult = await storageService.uploadFile(req.file, `${uuid()}${extension}`);
     
     const newFood = await foodModel.create({
         name: req.body.name,
