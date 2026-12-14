@@ -3,6 +3,13 @@ const foodPartnerModel = require("../models/foodpartner.model");
 const bcryptjs = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 
+const tokenCookieOptions = {
+  httpOnly: true,
+  sameSite: "lax",
+  secure: process.env.NODE_ENV === "production",
+  path: "/",
+};
+
 async function registerUser(req, res) {
   const { fullname, email, password } = req.body;
   const isUserAlreadyExisting = await userModel.findOne({email});
@@ -13,7 +20,7 @@ async function registerUser(req, res) {
     });
   }
   else {
-    const hashedPassword = await bcrytjs.hash(password, 10);
+    const hashedPassword = await bcryptjs.hash(password, 10);
 
     const user = await userModel.create({
       fullname,
@@ -24,11 +31,12 @@ async function registerUser(req, res) {
     const token = jwt.sign(
       {
         id: user._id,
+        accountType: "user",
       },
       process.env.JWT_SECRET,
     );
 
-    res.cookie("token", token);
+    res.cookie("token", token, tokenCookieOptions);
 
     res.status(201).json({
       message: "user created successfully",
@@ -63,11 +71,11 @@ async function loginUser(req, res) {
   }
 
   const token = jwt.sign(
-    {  id: user._id  },
+    { id: user._id, accountType: "user" },
     process.env.JWT_SECRET
   );
 
-    res.cookie("token", token);
+    res.cookie("token", token, tokenCookieOptions);
 
     res.status(200).json({
       message: "user logged in successfully",
@@ -80,7 +88,7 @@ async function loginUser(req, res) {
 }
 
 async function logoutUser(req, res) {
-  res.clearCookie("token");
+  res.clearCookie("token", tokenCookieOptions);
   res.status(200).json({
     message: "user logged out successfully",
   });
@@ -109,11 +117,12 @@ async function registerFoodPartner(req, res) {
     const token = jwt.sign(
       {
         id: foodPartner._id,
+        accountType: "foodpartner",
       },
       process.env.JWT_SECRET,
     );
 
-    res.cookie("token", token);
+    res.cookie("token", token, tokenCookieOptions);
 
     res.status(201).json({
       message: "food partner created successfully",
@@ -148,10 +157,11 @@ async function loginFoodPartner(req, res) {
 
   const token = jwt.sign({
     id : foodPartner._id,
+    accountType: "foodpartner",
   },
-    process.env.JWT_SECRET); 
-  
-  res.cookie("token", token); 
+    process.env.JWT_SECRET);
+
+  res.cookie("token", token, tokenCookieOptions);
 
   res.status(200).json({
     message: "User LoggedIn successfully",
@@ -166,9 +176,29 @@ async function loginFoodPartner(req, res) {
 }
 
 function logoutFoodPartner(req, res) {
-  res.clearCookie("token");
+  res.clearCookie("token", tokenCookieOptions);
   res.status(200).json({
     message: "food partner logged out successfully",
+  });
+}
+
+function getUserSession(req, res) {
+  res.status(200).json({
+    user: {
+      id: req.user._id,
+      fullname: req.user.fullname,
+      email: req.user.email,
+    },
+  });
+}
+
+function getFoodPartnerSession(req, res) {
+  res.status(200).json({
+    foodPartner: {
+      id: req.foodPartner._id,
+      name: req.foodPartner.name,
+      email: req.foodPartner.email,
+    },
   });
 }
 
@@ -179,4 +209,6 @@ module.exports = {
   registerFoodPartner,
   loginFoodPartner,
   logoutFoodPartner,
+  getUserSession,
+  getFoodPartnerSession,
 };

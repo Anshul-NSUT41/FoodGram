@@ -20,4 +20,13 @@ async function uploadFile(file, fileName) {
   }
 }
 
-module.exports = { uploadFile };
+async function deleteFile(fileId) {
+  try {
+    return await imageKit.deleteFile(fileId);
+  } catch (error) {
+    console.error("Error deleting file:", error);
+    throw error;
+  }
+}
+
+module.exports = { uploadFile, deleteFile };
